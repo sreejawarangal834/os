@@ -1,0 +1,96 @@
+import matplotlib.pyplot as plt
+
+# Input
+n = int(input("Enter number of processes: "))
+
+at = []
+bt = []
+
+print("Enter Arrival Time:")
+for i in range(n):
+    at.append(int(input(f"P{i+1}: ")))
+
+print("Enter Burst Time:")
+for i in range(n):
+    bt.append(int(input(f"P{i+1}: ")))
+
+# Initialization
+rt = bt.copy()   # remaining time
+ct = [0]*n
+tat = [0]*n
+wt = [0]*n
+
+time = 0
+done = 0
+
+gantt = []   # (label, start, duration)
+
+# SRTF
+while done < n:
+    idx = -1
+    min_rt = float('inf')
+
+    # find process with minimum remaining time
+    for i in range(n):
+        if at[i] <= time and rt[i] > 0:
+            if rt[i] < min_rt:
+                min_rt = rt[i]
+                idx = i
+
+    # CPU Idle
+    if idx == -1:
+        gantt.append(("Idle", time, 1))
+        time += 1
+        continue
+
+    # Execute for 1 unit (preemptive)
+    if len(gantt) == 0 or gantt[-1][0] != f"P{idx+1}":
+        gantt.append((f"P{idx+1}", time, 1))
+    else:
+        # extend previous block
+        label, st, dur = gantt[-1]
+        gantt[-1] = (label, st, dur + 1)
+
+    rt[idx] -= 1
+    time += 1
+
+    # if process completes
+    if rt[idx] == 0:
+        ct[idx] = time
+        tat[idx] = ct[idx] - at[idx]
+        wt[idx] = tat[idx] - bt[idx]
+        done += 1
+
+# Averages
+avg_tat = sum(tat)/n
+avg_wt = sum(wt)/n
+
+# Output
+print("\nProcess\tAT\tBT\tCT\tTAT\tWT")
+for i in range(n):
+    print(f"P{i+1}\t{at[i]}\t{bt[i]}\t{ct[i]}\t{tat[i]}\t{wt[i]}")
+
+print("\nAverage Turnaround Time =", avg_tat)
+print("Average Waiting Time =", avg_wt)
+
+# ---------------------------
+# Gantt Chart
+# ---------------------------
+fig, ax = plt.subplots()
+
+timeline = []
+
+for label, st, dur in gantt:
+    ax.barh(0, dur, left=st, edgecolor='black')
+    ax.text(st + dur/2, 0, label, ha='center', va='center')
+    timeline.append(st)
+
+timeline.append(gantt[-1][1] + gantt[-1][2])
+
+ax.set_yticks([])
+ax.set_xlabel("Time")
+ax.set_title("Gantt Chart (SRTF)")
+
+ax.set_xticks(timeline)
+
+plt.show()

@@ -1,0 +1,65 @@
+import matplotlib.pyplot as plt
+
+# Input
+n = int(input("Enter number of processes: "))
+
+at = []
+bt = []
+
+print("Enter Arrival Time:")
+for i in range(n):
+    at.append(int(input(f"P{i+1}: ")))
+
+print("Enter Burst Time:")
+for i in range(n):
+    bt.append(int(input(f"P{i+1}: ")))
+
+# Initialization
+ct = [0] * n
+tat = [0] * n
+wt = [0] * n
+start = [0] * n
+
+# First process
+start[0] = at[0]
+ct[0] = start[0] + bt[0]
+
+# Remaining processes
+for i in range(1, n):
+    start[i] = max(ct[i-1], at[i])
+    ct[i] = start[i] + bt[i]
+
+# Calculate TAT and WT
+for i in range(n):
+    tat[i] = ct[i] - at[i]
+    wt[i] = tat[i] - bt[i]
+
+# Averages
+avg_tat = sum(tat) / n
+avg_wt = sum(wt) / n
+
+# Output
+print("\nProcess\tAT\tBT\tCT\tTAT\tWT")
+for i in range(n):
+    print(f"P{i+1}\t{at[i]}\t{bt[i]}\t{ct[i]}\t{tat[i]}\t{wt[i]}")
+
+print("\nAverage Turnaround Time =", avg_tat)
+print("Average Waiting Time =", avg_wt)
+
+# ---------------------------
+# Gantt Chart (single line)
+# ---------------------------
+fig, ax = plt.subplots()
+
+for i in range(n):
+    ax.barh(0, bt[i], left=start[i], edgecolor='black')
+    ax.text(start[i] + bt[i]/2, 0, f"P{i+1}", ha='center', va='center')
+
+ax.set_yticks([])
+ax.set_xlabel("Time")
+ax.set_title("Gantt Chart (FCFS)")
+
+time_marks = start + [ct[-1]]
+ax.set_xticks(time_marks)
+
+plt.show()

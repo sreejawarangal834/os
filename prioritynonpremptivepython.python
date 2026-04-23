@@ -1,0 +1,94 @@
+import matplotlib.pyplot as plt
+
+# Input
+n = int(input("Enter number of processes: "))
+
+at = []
+bt = []
+pr = []
+
+print("Enter Arrival Time:")
+for i in range(n):
+    at.append(int(input(f"P{i+1}: ")))
+
+print("Enter Burst Time:")
+for i in range(n):
+    bt.append(int(input(f"P{i+1}: ")))
+
+print("Enter Priority (lower number = higher priority):")
+for i in range(n):
+    pr.append(int(input(f"P{i+1}: ")))
+
+# Initialization
+ct = [0]*n
+tat = [0]*n
+wt = [0]*n
+completed = [False]*n
+
+time = 0
+done = 0
+
+gantt = []   # (label, start, duration)
+
+# Priority Scheduling (Non-Preemptive)
+while done < n:
+    idx = -1
+    min_pr = float('inf')
+
+    # find highest priority process among arrived
+    for i in range(n):
+        if at[i] <= time and not completed[i]:
+            if pr[i] < min_pr:
+                min_pr = pr[i]
+                idx = i
+
+    # CPU Idle
+    if idx == -1:
+        gantt.append(("Idle", time, 1))
+        time += 1
+        continue
+
+    # Execute full burst (non-preemptive)
+    gantt.append((f"P{idx+1}", time, bt[idx]))
+    time += bt[idx]
+
+    ct[idx] = time
+    tat[idx] = ct[idx] - at[idx]
+    wt[idx] = tat[idx] - bt[idx]
+
+    completed[idx] = True
+    done += 1
+
+# Averages
+avg_tat = sum(tat)/n
+avg_wt = sum(wt)/n
+
+# Output
+print("\nProcess\tAT\tBT\tPR\tCT\tTAT\tWT")
+for i in range(n):
+    print(f"P{i+1}\t{at[i]}\t{bt[i]}\t{pr[i]}\t{ct[i]}\t{tat[i]}\t{wt[i]}")
+
+print("\nAverage Turnaround Time =", avg_tat)
+print("Average Waiting Time =", avg_wt)
+
+# ---------------------------
+# Gantt Chart
+# ---------------------------
+fig, ax = plt.subplots()
+
+timeline = []
+
+for label, st, dur in gantt:
+    ax.barh(0, dur, left=st, edgecolor='black')
+    ax.text(st + dur/2, 0, label, ha='center', va='center')
+    timeline.append(st)
+
+timeline.append(gantt[-1][1] + gantt[-1][2])
+
+ax.set_yticks([])
+ax.set_xlabel("Time")
+ax.set_title("Gantt Chart (Priority - Non Preemptive)")
+
+ax.set_xticks(timeline)
+
+plt.show()

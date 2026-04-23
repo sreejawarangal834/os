@@ -1,0 +1,192 @@
+import matplotlib.pyplot as plt
+
+DISK_MIN = 0
+DISK_MAX = 199
+
+
+# ===== USER INPUT =====
+def get_input():
+    n = int(input("Enter number of requests: "))
+    requests = list(map(int, input("Enter request queue: ").split()))
+    head = int(input("Enter initial head position: "))
+    return requests, head
+
+
+# ===== C-SCAN =====
+def cscan(requests, head, direction):
+    movement = 0
+    sequence = [head]
+
+    left = sorted([r for r in requests if r < head])
+    right = sorted([r for r in requests if r >= head])
+
+    if direction == "right":
+        for r in right:
+            movement += abs(head - r)
+            head = r
+            sequence.append(head)
+
+        movement += abs(head - DISK_MAX)
+        head = DISK_MAX
+        sequence.append(head)
+
+        movement += abs(DISK_MAX - DISK_MIN)
+        head = DISK_MIN
+        sequence.append(head)
+
+        for r in left:
+            movement += abs(head - r)
+            head = r
+            sequence.append(head)
+
+    else:  # left
+       # left_desc = sorted(left, reverse=True)
+       # right_desc = sorted(right, reverse=True)
+
+        for r in reversed(left):
+            movement += abs(head - r)
+            head = r
+            sequence.append(head)
+
+        movement += abs(head - DISK_MIN)
+        head = DISK_MIN
+        sequence.append(head)
+
+        movement += abs(DISK_MAX - DISK_MIN)
+        head = DISK_MAX
+        sequence.append(head)
+
+        for r in reversed(right):
+            movement += abs(head - r)
+            head = r
+            sequence.append(head)
+
+    return sequence, movement
+
+
+# ===== LOOK =====
+def look(requests, head, direction):
+    movement = 0
+    sequence = [head]
+
+    left = sorted([r for r in requests if r < head])
+    right = sorted([r for r in requests if r >= head])
+
+    if direction == "left":
+        for r in reversed(left):
+            movement += abs(head - r)
+            head = r
+            sequence.append(head)
+
+        for r in right:
+            movement += abs(head - r)
+            head = r
+            sequence.append(head)
+
+    else:
+        for r in right:
+            movement += abs(head - r)
+            head = r
+            sequence.append(head)
+
+        for r in left:
+            movement += abs(head - r)
+            head = r
+            sequence.append(head)
+
+    return sequence, movement
+
+
+# ===== C-LOOK =====
+def clook(requests, head, direction):
+    movement = 0
+    sequence = [head]
+
+    left = sorted([r for r in requests if r < head])
+    right = sorted([r for r in requests if r >= head])
+
+    if direction == "right":
+        for r in right:
+            movement += abs(head - r)
+            head = r
+            sequence.append(head)
+
+        if left:
+            movement += abs(head - left[0])
+            head = left[0]
+            sequence.append(head)
+
+        for r in left:
+            movement += abs(head - r)
+            head = r
+            sequence.append(head)
+
+    else:
+        left_desc = sorted(left, reverse=True)
+        right_desc = sorted(right, reverse=True)
+
+        for r in left_desc:
+            movement += abs(head - r)
+            head = r
+            sequence.append(head)
+
+        if right_desc:
+            movement += abs(head - right_desc[0])
+            head = right_desc[0]
+            sequence.append(head)
+
+        for r in right_desc:
+            movement += abs(head - r)
+            head = r
+            sequence.append(head)
+
+    return sequence, movement
+
+
+# ===== GRAPH =====
+def plot_graph(sequence, title):
+    plt.figure()
+    plt.plot(sequence, marker='o')
+    plt.xlabel("Step")
+    plt.ylabel("Disk Position")
+    plt.title(title)
+    plt.grid()
+    plt.show()
+
+
+# ===== MAIN =====
+def main():
+    requests, head = get_input()
+
+    print("\nChoose Algorithm:")
+    print("1. C-SCAN")
+    print("2. LOOK")
+    print("3. C-LOOK")
+
+    choice = int(input("Enter choice: "))
+
+    if choice == 1:
+        direction = input("Enter direction (left/right): ").lower()
+        seq, cost = cscan(requests, head, direction)
+        print("\nC-SCAN Sequence:", seq)
+
+    elif choice == 2:
+        direction = input("Enter direction (left/right): ").lower()
+        seq, cost = look(requests, head, direction)
+        print("\nLOOK Sequence:", seq)
+
+    elif choice == 3:
+        direction = input("Enter direction (left/right): ").lower()
+        seq, cost = clook(requests, head, direction)
+        print("\nC-LOOK Sequence:", seq)
+
+    else:
+        print("Invalid choice")
+        return
+
+    print("Total Head Movement:", cost)
+    plot_graph(seq, "Disk Scheduling Head Movement")
+
+
+if __name__ == "__main__":
+    main()

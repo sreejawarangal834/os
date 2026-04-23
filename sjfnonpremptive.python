@@ -1,0 +1,95 @@
+import matplotlib.pyplot as plt
+
+# Input
+n = int(input("Enter number of processes: "))
+
+at = []
+bt = []
+
+print("Enter Arrival Time:")
+for i in range(n):
+    at.append(int(input(f"P{i+1}: ")))
+
+print("Enter Burst Time:")
+for i in range(n):
+    bt.append(int(input(f"P{i+1}: ")))
+
+# Initialization
+ct = [0] * n
+tat = [0] * n
+wt = [0] * n
+start = [0] * n
+completed = [False] * n
+
+time = 0    #current CPU time
+done = 0    #number of completed processes
+
+gantt = []   # (label, start, duration)
+
+# SJF Non-Preemptive
+while done < n:
+    idx = -1
+    min_bt = float('inf')
+
+    for i in range(n):
+        if at[i] <= time and not completed[i]:
+            if bt[i] < min_bt:
+                min_bt = bt[i]
+                idx = i
+
+    # If no process available → CPU Idle
+    if idx == -1:
+        idle_start = time
+        time += 1
+        gantt.append(("Idle", idle_start, 1))
+        continue
+
+    # Execute process
+    start[idx] = time
+    ct[idx] = time + bt[idx]
+
+    gantt.append((f"P{idx+1}", time, bt[idx]))
+
+    time = ct[idx]
+
+    tat[idx] = ct[idx] - at[idx]
+    wt[idx] = tat[idx] - bt[idx]
+
+    completed[idx] = True
+    done += 1
+
+# Averages
+avg_tat = sum(tat) / n
+avg_wt = sum(wt) / n
+
+# Output
+print("\nProcess\tAT\tBT\tCT\tTAT\tWT")
+for i in range(n):
+    print(f"P{i+1}\t{at[i]}\t{bt[i]}\t{ct[i]}\t{tat[i]}\t{wt[i]}")
+
+print("\nAverage Turnaround Time =", avg_tat)
+print("Average Waiting Time =", avg_wt)
+
+# ---------------------------
+# Gantt Chart
+# ---------------------------
+fig, ax = plt.subplots()
+
+timeline = []
+
+for label, st, dur in gantt:
+    ax.barh(0, dur, left=st, edgecolor='black')
+    ax.text(st + dur/2, 0, label, ha='center', va='center')
+
+    timeline.append(st)
+
+# add final completion time
+timeline.append(gantt[-1][1] + gantt[-1][2])
+
+ax.set_yticks([])
+ax.set_xlabel("Time")
+ax.set_title("Gantt Chart (SJF Non-Preemptive)")
+
+ax.set_xticks(timeline)
+
+plt.show()

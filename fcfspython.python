@@ -1,0 +1,96 @@
+import matplotlib.pyplot as plt
+
+# Input
+n = int(input("Enter number of processes: "))
+
+at = []
+bt = []
+
+print("Enter Arrival Time:")
+for i in range(n):
+    at.append(int(input(f"P{i+1}: ")))
+
+print("Enter Burst Time:")
+for i in range(n):
+    bt.append(int(input(f"P{i+1}: ")))
+
+# ---------------------------
+# SORT using INDEX
+# ---------------------------
+order = sorted(range(n), key=lambda i: at[i])
+
+at = [at[i] for i in order]
+bt = [bt[i] for i in order]
+pid = order
+
+# ---------------------------
+# Initialization
+# ---------------------------
+ct = [0]*n
+tat = [0]*n
+wt = [0]*n
+start = [0]*n
+
+gantt = []   # (label, start, duration)
+
+# ---------------------------
+# FIRST PROCESS
+# ---------------------------
+start[0] = at[0]
+ct[0] = start[0] + bt[0]
+
+gantt.append((f"P{pid[0]+1}", start[0], bt[0]))
+
+# ---------------------------
+# REMAINING PROCESSES
+# ---------------------------
+for i in range(1, n):
+
+    # CPU Idle
+    if at[i] > ct[i-1]:
+        gantt.append(("Idle", ct[i-1], at[i] - ct[i-1]))
+        start[i] = at[i]
+    else:
+        start[i] = ct[i-1]
+
+    ct[i] = start[i] + bt[i]
+
+    gantt.append((f"P{pid[i]+1}", start[i], bt[i]))
+
+# ---------------------------
+# Turnaround & Waiting Time
+# ---------------------------
+for i in range(n):
+    tat[i] = ct[i] - at[i]
+    wt[i] = tat[i] - bt[i]
+
+# ---------------------------
+# OUTPUT TABLE
+# ---------------------------
+print("\nProcess\tAT\tBT\tCT\tTAT\tWT")
+for i in range(n):
+    print(f"P{pid[i]+1}\t{at[i]}\t{bt[i]}\t{ct[i]}\t{tat[i]}\t{wt[i]}")
+
+print("\nAverage Turnaround Time =", sum(tat)/n)
+print("Average Waiting Time =", sum(wt)/n)
+
+# ---------------------------
+# GANTT CHART
+# ---------------------------
+fig, ax = plt.subplots()
+
+timeline = []
+
+for label, st, dur in gantt:
+    ax.barh(0, dur, left=st, edgecolor='black')
+    ax.text(st + dur/2, 0, label, ha='center', va='center')
+    timeline.append(st)
+
+timeline.append(gantt[-1][1] + gantt[-1][2])
+
+ax.set_yticks([])
+ax.set_xlabel("Time")
+ax.set_title("FCFS Gantt Chart (with Idle Time)")
+ax.set_xticks(timeline)
+
+plt.show()

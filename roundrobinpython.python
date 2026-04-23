@@ -1,0 +1,126 @@
+import matplotlib.pyplot as plt
+
+# Input
+n = int(input("Enter number of processes: "))
+
+at = []
+bt = []
+
+print("Enter Arrival Time:")
+for i in range(n):
+    at.append(int(input(f"P{i+1}: ")))
+
+print("Enter Burst Time:")
+for i in range(n):
+    bt.append(int(input(f"P{i+1}: ")))
+
+tq = int(input("Enter Time Quantum: "))
+
+# ---------------------------
+# SORT by Arrival Time
+# ---------------------------
+order = sorted(range(n), key=lambda i: at[i])
+
+at = [at[i] for i in order]
+bt = [bt[i] for i in order]
+pid = order
+
+# ---------------------------
+# Initialization
+# ---------------------------
+rt = bt.copy()
+ct = [0]*n
+tat = [0]*n
+wt = [0]*n
+
+time = 0
+queue = []
+i = 0  # pointer for arrival
+
+gantt = []
+
+# ---------------------------
+# MAIN LOOP
+# ---------------------------
+while True:
+
+    # Add arrived processes to queue
+    while i < n and at[i] <= time:
+        queue.append(i)
+        i += 1
+
+    # If queue empty → CPU idle
+    if not queue:
+        if i < n:                                               
+            gantt.append(("Idle", time, at[i] - time))
+            time = at[i]
+            continue
+        else:
+            break
+
+    # Get next process
+    idx = queue.pop(0)
+
+    start_time = time
+
+    # Execute
+    if rt[idx] > tq:
+        time += tq
+        rt[idx] -= tq
+        gantt.append((f"P{pid[idx]+1}", start_time, tq))
+    else:
+        time += rt[idx]
+        gantt.append((f"P{pid[idx]+1}", start_time, rt[idx]))
+        rt[idx] = 0
+        ct[idx] = time
+
+    # Add newly arrived processes during execution
+    while i < n and at[i] <= time:
+        queue.append(i)
+        i += 1
+
+    # If process not finished → push back
+    if rt[idx] > 0:
+        queue.append(idx)
+
+    # Stop condition
+    if all(r == 0 for r in rt):
+        break
+
+# ---------------------------
+# Turnaround & Waiting Time
+# ---------------------------
+for i in range(n):
+    tat[i] = ct[i] - at[i]
+    wt[i] = tat[i] - bt[i]
+
+# ---------------------------
+# OUTPUT
+# ---------------------------
+print("\nProcess\tAT\tBT\tCT\tTAT\tWT")
+for i in range(n):
+    print(f"P{pid[i]+1}\t{at[i]}\t{bt[i]}\t{ct[i]}\t{tat[i]}\t{wt[i]}")
+
+print("\nAverage Turnaround Time =", sum(tat)/n)
+print("Average Waiting Time =", sum(wt)/n)
+
+# ---------------------------
+# GANTT CHART
+# ---------------------------
+fig, ax = plt.subplots()
+
+timeline = []
+
+for label, st, dur in gantt:
+    ax.barh(0, dur, left=st, edgecolor='black')
+    ax.text(st + dur/2, 0, label, ha='center', va='center')
+    timeline.append(st)
+
+timeline.append(gantt[-1][1] + gantt[-1][2])
+
+ax.set_yticks([])
+ax.set_xlabel("Time")
+ax.set_title("Gantt Chart (Round Robin)")
+ax.set_xticks(timeline)
+
+plt.show()
